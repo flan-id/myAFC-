@@ -1,78 +1,45 @@
 name: Build APK myAFC dengan Ikon
 
 on:
-  push:
-    branches:
-      - main
-      - master
-      - utama
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Ambil kode dari repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Siapkan Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
 
-      - name: Setup Java
-        uses: actions/setup-java@v5
+      - name: Siapkan Java 17
+        uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Install dependencies
+      - name: Install dependensi Capacitor
         run: npm install
 
-      - name: Add Android platform
+      - name: Buat project Android
         run: npx cap add android
 
-      - name: Sync web assets
+      - name: Generate ikon Android dari icon.png
+        run: npx @capacitor/assets generate --android
+
+      - name: Sinkronisasi file web
         run: npx cap sync android
 
-      - name: Generate Android icons from icon image
-        run: |
-          python3 - << 'EOF'
-          import os
-          from PIL import Image
-
-          candidates = ["icon.png", "icon.jpg", "icon.jpeg", "logo.png", "logo.jpg"]
-          src_path = next((f for f in candidates if os.path.exists(f)), None)
-          if not src_path:
-              raise FileNotFoundError("File gambar ikon tidak ditemukan di root repository.")
-
-          img = Image.open(src_path).convert("RGBA")
-          sizes = {
-              "mipmap-mdpi": 48,
-              "mipmap-hdpi": 72,
-              "mipmap-xhdpi": 96,
-              "mipmap-xxhdpi": 144,
-              "mipmap-xxxhdpi": 192,
-          }
-
-          res_root = "android/app/src/main/res"
-          for folder, px in sizes.items():
-              out_dir = os.path.join(res_root, folder)
-              os.makedirs(out_dir, exist_ok=True)
-              resized = img.resize((px, px), Image.Resampling.LANCZOS)
-              for fname in ["ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"]:
-                  resized.save(os.path.join(out_dir, fname), format="PNG")
-
-          print("Sukses pasang ikon dari:", src_path)
-          EOF
-
-      - name: Build debug APK
+      - name: Compile menjadi APK
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Upload APK artifact
+      - name: Simpan hasil APK ke Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: myAFC-APK-Final
