@@ -1,6 +1,10 @@
 name: Build APK myAFC dengan Ikon
 
 on:
+  push:
+    branches:
+      - main
+      - master
   workflow_dispatch:
 
 jobs:
