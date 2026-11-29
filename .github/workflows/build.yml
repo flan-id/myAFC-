@@ -1,0 +1,46 @@
+name: Build APK myAFC dengan Ikon
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil kode dari repository
+        uses: actions/checkout@v4
+
+      - name: Siapkan Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Siapkan Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install dependensi Capacitor
+        run: npm install
+
+      - name: Buat project Android
+        run: npx cap add android
+
+      - name: Generate ikon Android dari icon.png
+        run: npx @capacitor/assets generate --android
+
+      - name: Sinkronisasi file web
+        run: npx cap sync android
+
+      - name: Compile menjadi APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Simpan hasil APK ke Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: myAFC-APK-Final
+          path: android/app/build/outputs/apk/debug/app-debug.apk
